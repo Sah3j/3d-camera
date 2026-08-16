@@ -1,0 +1,450 @@
+/* Immersive route only. Every selector here is namespaced `imm-`, so this file
+   adds no Tailwind utilities and cannot reach the classic page. The gutter,
+   accent and small-caps details below are copied from the classic page rather
+   than shared, so that page has no dependency on this one. */
+
+.imm-root {
+  --imm-font-display: 'Instrument Serif', ui-serif, Georgia, serif;
+  --imm-font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --imm-ink: #1a1a1a;
+  --imm-canvas: #dcdcdc;
+  --imm-bronze: #6c5d41;
+
+  font-family: var(--imm-font-sans);
+}
+
+/* ---- layer stack --------------------------------------------------------
+   backdrop (0) → hero wordmark (1) → canvas (2) → scroller (3) → chrome (4)
+   → loading veil (5). The canvas is transparent and sits *above* the wordmark
+   on purpose: that is what lets the model occlude the type behind it. */
+
+.imm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-color: var(--imm-bg, #0a0a0a);
+}
+
+.imm-hero-word {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.imm-hero-word[data-shown='true'] {
+  opacity: 1;
+}
+
+/* The wordmark lights bottom-to-top on the same clock as the sun, with a warm
+   crest riding the boundary — the light crossing the letterforms rather than a
+   glow bolted onto them. `--imm-reveal` is written by the rig each frame; the
+   sweep runs from below the baseline to past the cap height, so at 0 the type
+   is not there at all and at 1 it is uniformly at rest. */
+.imm-hero-word span {
+  --imm-word-void: rgba(244, 242, 237, 0);
+  --imm-sweep: calc(var(--imm-reveal, 0) * 168% - 32%);
+
+  font-family: var(--imm-font-display);
+  /* Sized so the model covers its middle and the two ends still read. */
+  font-size: clamp(3rem, 19.5vw, 19rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+
+  background-image: linear-gradient(
+    to top,
+    var(--imm-word-rest) 0%,
+    var(--imm-word-rest) calc(var(--imm-sweep) - 17%),
+    var(--imm-word-crest) var(--imm-sweep),
+    var(--imm-word-void) calc(var(--imm-sweep) + 14%),
+    var(--imm-word-void) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+
+  /* Rises the last of the way as it lights, so the two read as one move. */
+  transform: translateY(calc(var(--imm-word-offset, 0em) + (1 - var(--imm-reveal, 0)) * 0.13em));
+}
+
+.imm-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.imm-canvas canvas {
+  display: block;
+}
+
+.imm-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  transition: opacity 900ms ease;
+}
+
+.imm-header {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.imm-header-inner {
+  display: flex;
+  height: 4rem;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: auto;
+  /* Follows the active section's ink so the chrome crosses light with it. */
+  transition: color 800ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.imm-wordmark {
+  font-family: var(--imm-font-display);
+  font-size: 1.25rem;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: inherit;
+}
+
+.imm-header-link {
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: inherit;
+  opacity: 0.62;
+  text-decoration: none;
+  transition: opacity 200ms ease;
+}
+
+.imm-header-link:hover {
+  opacity: 1;
+}
+
+/* ---- progress rail ------------------------------------------------------
+   Sits in the outer margin, clear of the 82rem content column at 1440. */
+
+.imm-rail {
+  position: fixed;
+  left: 3rem;
+  top: 50%;
+  z-index: 4;
+  display: none;
+  flex-direction: column;
+  gap: 0.625rem;
+  transform: translateY(-50%);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 700ms ease,
+    color 800ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 1024px) {
+  .imm-rail {
+    display: flex;
+  }
+}
+
+.imm-rail[data-shown='true'] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.imm-rail-item {
+  display: block;
+  padding: 0.25rem 0.5rem;
+  margin-inline: -0.5rem;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.imm-rail-track {
+  display: block;
+  position: relative;
+  width: 2px;
+  height: 2.75rem;
+  background-color: color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.imm-rail-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: top center;
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.imm-rail-item:hover .imm-rail-track {
+  background-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+
+/* ---- scroller ----------------------------------------------------------- */
+
+.imm-scroll {
+  position: relative;
+  z-index: 3;
+  height: 100svh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-snap-type: y mandatory;
+}
+
+.imm-section {
+  position: relative;
+  height: 100svh;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  /* index.css gives every [id] a 5rem scroll-margin so the classic page's
+     anchors clear its nav. Here that would knock every snap point off centre. */
+  scroll-margin: 0;
+}
+
+/* ---- gutter and columns, on the classic page's grid ---------------------- */
+
+.imm-gutter {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 82rem;
+  padding-inline: 1.5rem;
+}
+
+.imm-layout {
+  display: flex;
+  height: 100%;
+  align-items: center;
+}
+
+.imm-layout-bottom {
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 4.5rem;
+  text-align: center;
+}
+
+.imm-column {
+  width: 100%;
+}
+
+.imm-column-centred {
+  width: 100%;
+  max-width: 44rem;
+}
+
+@media (min-width: 768px) {
+  .imm-gutter {
+    padding-inline: 2.5rem;
+  }
+
+  .imm-column {
+    width: 50%;
+  }
+
+  .imm-column[data-side='right'] {
+    margin-left: auto;
+    padding-left: 3rem;
+  }
+
+  .imm-column[data-side='left'] {
+    margin-right: auto;
+    padding-right: 3rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .imm-gutter {
+    padding-inline: 4rem;
+  }
+}
+
+/* ---- type ---------------------------------------------------------------
+   Serif is reserved for the brand moments — the wordmark behind the model and
+   the closing line. The feature sections are set in Inter, which is what makes
+   them read as specification rather than poster. */
+
+.imm-feature-title {
+  font-family: var(--imm-font-sans);
+  font-weight: 600;
+  font-size: clamp(1.75rem, 3.6vw, 3.05rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  max-width: 24rem;
+  margin-top: 1.5rem;
+  text-wrap: balance;
+}
+
+.imm-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.imm-cta-title {
+  font-family: var(--imm-font-display);
+  font-size: clamp(2rem, 4.4vw, 3.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  max-width: 20ch;
+  margin-inline: auto;
+  text-wrap: balance;
+}
+
+.imm-tagline {
+  font-family: var(--imm-font-display);
+  font-size: clamp(1.25rem, 1.9vw, 1.625rem);
+  font-style: italic;
+  line-height: 1.375;
+  letter-spacing: -0.01em;
+  max-width: 36rem;
+  margin-inline: auto;
+}
+
+.imm-body {
+  margin-top: 1.5rem;
+  max-width: 30rem;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+.imm-icon-slot {
+  display: block;
+  opacity: 0.9;
+}
+
+.imm-icon {
+  display: block;
+}
+
+/* ---- scroll cue ---------------------------------------------------------- */
+
+.imm-scroll-cue {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 2.75rem;
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+
+.imm-scroll-cue-line {
+  display: block;
+  width: 1px;
+  height: 2.5rem;
+  background-color: currentColor;
+  transform-origin: top center;
+  animation: imm-cue 2400ms cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@keyframes imm-cue {
+  0% {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  60% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 0;
+  }
+}
+
+/* ---- CTA ---------------------------------------------------------------- */
+
+.imm-actions {
+  margin-top: 2.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.imm-button {
+  background-color: var(--imm-ink);
+  color: var(--imm-canvas);
+  padding: 0.875rem 2rem;
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  border: 0;
+  cursor: pointer;
+  transition: background-color 200ms ease;
+}
+
+.imm-button:hover {
+  background-color: var(--imm-bronze);
+}
+
+.imm-link {
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+  transition: opacity 200ms ease;
+  opacity: 0.8;
+}
+
+.imm-link:hover {
+  opacity: 1;
+}
+
+/* ---- entry --------------------------------------------------------------
+   Same curve and duration as the classic page's Reveal, so the two versions
+   move with one accent. Driven by activeIndex, never by scroll offset. */
+
+.imm-copy {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 900ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.imm-copy[data-shown='true'] {
+  opacity: 1;
+  transform: none;
+}
+
+/* index.css sets a global ink-coloured focus ring, which disappears on the
+   dark hero. currentColor tracks whichever end of the ramp we are on. */
+.imm-root :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .imm-copy {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .imm-scroll-cue-line {
+    animation: none;
+  }
+
+  .imm-veil,
+  .imm-header-inner,
+  .imm-hero-word,
+  .imm-rail-fill {
+    transition: none;
+  }
+}
